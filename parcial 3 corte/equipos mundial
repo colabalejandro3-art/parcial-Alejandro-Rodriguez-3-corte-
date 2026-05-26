@@ -1,0 +1,94 @@
+"""
+GESTOR DE GRUPO - MUNDIAL DE FÚTBOL
+"""
+ 
+def crear_equipo(nombre):
+    return {"nombre": nombre, "PJ":0, "PG":0, "PE":0, "PP":0, "GF":0, "GC":0, "DG":0, "PTS":0}
+ 
+def pedir_int(msg, minimo=0):
+    while True:
+        try:
+            v = int(input(msg))
+            if v >= minimo: return v
+        except ValueError: pass
+        print("  ⚠ Valor inválido.")
+ 
+def inicializar_grupo():
+    print("\n" + "="*50)
+    print("    MUNDIAL DE FÚTBOL — FASE DE GRUPOS")
+    print("="*50)
+    equipos = {}
+    for i in range(1, 5):
+        while True:
+            n = input(f"  Equipo {i}: ").strip()
+            if n and n not in equipos:
+                equipos[n] = crear_equipo(n)
+                break
+            print("  ⚠ Nombre inválido o repetido.")
+    return equipos
+ 
+def registrar_partido(equipos, jugados):
+    nombres = list(equipos.keys())
+    print("\n--- REGISTRAR PARTIDO ---")
+    for i, n in enumerate(nombres, 1): print(f"  {i}. {n}")
+ 
+    def elegir(rol, excluir=None):
+        opts = [n for n in nombres if n != excluir]
+        while True:
+            try: return opts[pedir_int(f"  Equipo {rol} (número): ", 1) - 1]
+            except IndexError: print("  ⚠ Selección inválida.")
+ 
+    local = elegir("local")
+    visitante = elegir("visitante", excluir=local)
+    llave = tuple(sorted([local, visitante]))
+ 
+    if llave in jugados:
+        print(f"  ⚠ {local} vs {visitante} ya fue registrado.")
+        return
+ 
+    gl = pedir_int(f"  Goles de {local}: ")
+    gv = pedir_int(f"  Goles de {visitante}: ")
+ 
+    for eq, gf, gc in [(local, gl, gv), (visitante, gv, gl)]:
+        e = equipos[eq]
+        e["PJ"] += 1; e["GF"] += gf; e["GC"] += gc; e["DG"] += gf - gc
+ 
+    if gl != gv:
+        g, p = (local, visitante) if gl > gv else (visitante, local)
+        equipos[g]["PG"] += 1; equipos[g]["PTS"] += 3; equipos[p]["PP"] += 1
+    else:
+        for eq in [local, visitante]:
+            equipos[eq]["PE"] += 1; equipos[eq]["PTS"] += 1
+ 
+    jugados.add(llave)
+    res = "Empate" if gl == gv else f"Gana {local if gl > gv else visitante}"
+    print(f"  {local} {gl} — {gv} {visitante}  → {res}")
+ 
+def mostrar_tabla(equipos):
+    tabla = sorted(equipos.values(), key=lambda e: (e["PTS"], e["DG"], e["GF"]), reverse=True)
+    print("\n" + "="*65)
+    print("               TABLA DE POSICIONES")
+    print("="*65)
+    print(f"{'#':<3}{'EQUIPO':<20}{'PJ':>3}{'PG':>3}{'PE':>3}{'PP':>3}{'GF':>3}{'GC':>3}{'DG':>4}{'PTS':>4}")
+    print("-"*65)
+    for i, e in enumerate(tabla, 1):
+        cl = " ✈" if i <= 2 else ""
+        print(f"{i:<3}{e['nombre']:<20}{e['PJ']:>3}{e['PG']:>3}{e['PE']:>3}{e['PP']:>3}{e['GF']:>3}{e['GC']:>3}{e['DG']:>+4}{e['PTS']:>4}{cl}")
+    print("="*65)
+    print("  ✈  Clasifican a Octavos de Final\n")
+ 
+def main():
+    equipos = inicializar_grupo()
+    jugados = set()
+    opciones = {"1": lambda: registrar_partido(equipos, jugados) if len(jugados) < 6 else print("   Todos los partidos registrados."),
+                "2": lambda: mostrar_tabla(equipos)}
+    while True:
+        print(f"\n{'─'*40}\n  Partidos: {len(jugados)}/6\n{'─'*40}")
+        print("  1. Registrar partido\n  2. Ver tabla\n  3. Salir\n" + "─"*40)
+        op = input("  Opción (1-3): ").strip()
+        if op == "3": print("\n  ¡Hasta la próxima! \n"); break
+        elif op in opciones: opciones[op]()
+        else: print("  ⚠ Opción inválida.")
+ 
+if __name__ == "__main__":
+    main()

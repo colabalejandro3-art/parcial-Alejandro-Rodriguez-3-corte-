@@ -1,0 +1,1 @@
+# parcial-Alejandro-Rodriguez-3-corte-
